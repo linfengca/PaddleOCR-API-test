@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OCR 文档识别工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: #fff;
+            margin-bottom: 30px;
+            font-size: 32px;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 900px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: #fff;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        .panel-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #eee;
+        }
+
+        .upload-area {
+            border: 3px dashed #ddd;
+            border-radius: 12px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #fafafa;
+        }
+
+        .upload-area:hover {
+            border-color: #667eea;
+            background: #f0f0ff;
+        }
+
+        .upload-area.dragover {
+            border-color: #667eea;
+            background: #e8e8ff;
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .upload-text {
+            color: #666;
+            font-size: 16px;
+        }
+
+        .upload-hint {
+            color: #999;
+            font-size: 13px;
+            margin-top: 10px;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .file-info {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .file-info.show {
+            display: block;
+        }
+
+        .file-name {
+            font-weight: 600;
+            color: #333;
+            word-break: break-all;
+        }
+
+        .file-size {
+            color: #666;
+            font-size: 13px;
+            margin-top: 5px;
+        }
+
+        .preview-image {
+            max-width: 100%;
+            max-height: 200px;
+            margin-top: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 14px 32px;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+            width: 100%;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .result-area {
+            min-height: 400px;
+            max-height: 600px;
+            overflow-y: auto;
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+        }
+
+        .result-placeholder {
+            text-align: center;
+            color: #999;
+            padding: 100px 20px;
+        }
+
+        .result-placeholder-icon {
+            font-size: 64px;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+
+        .markdown-content {
+            line-height: 1.8;
+            color: #333;
+        }
+
+        .markdown-content h1,
+        .markdown-content h2,
+        .markdown-content h3 {
+            margin: 20px 0 10px;
+            color: #222;
+        }
+
+        .markdown-content p {
+            margin: 10px 0;
+        }
+
+        .markdown-content table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+        }
+
+        .markdown-content th,
+        .markdown-content td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+
+        .markdown-content th {
+            background: #f0f0f0;
+        }
+
+        .markdown-content img {
+            max-width: 100%;
+            border-radius: 8px;
+            margin: 10px 0;
+        }
+
+        .markdown-content code {
+            background: #e9ecef;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: monospace;
+        }
+
+        .markdown-content pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+        }
+
+        .markdown-content pre code {
+            background: none;
+            padding: 0;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            color: #666;
+            font-size: 16px;
+        }
+
+        .error-message {
+            background: #fee;
+            color: #c00;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            background: #e9ecef;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+        }
+
+        .tab:hover:not(.active) {
+            background: #dee2e6;
+        }
+
+        .raw-content {
+            white-space: pre-wrap;
+            font-family: monospace;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .copy-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 8px 16px;
+            background: #667eea;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .result-wrapper {
+            position: relative;
+        }
+
+        .result-wrapper:hover .copy-btn {
+            opacity: 1;
+        }
+
+        .copy-btn:hover {
+            background: #5a6fd6;
+        }
+
+        .page-selector {
+            margin-bottom: 15px;
+            display: none;
+        }
+
+        .page-selector.show {
+            display: block;
+        }
+
+        .page-selector select {
+            padding: 10px 15px;
+            font-size: 14px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            background: #fff;
+            cursor: pointer;
+            min-width: 200px;
+        }
+
+        .page-selector select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>OCR 文档识别工具</h1>
+
+        <div class="main-content">
+            <div class="panel">
+                <div class="panel-title">上传文件</div>
+
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">📄</div>
+                    <div class="upload-text">点击或拖拽文件到此处</div>
+                    <div class="upload-hint">支持 PDF、PNG、JPG、JPEG 格式</div>
+                </div>
+
+                <input type="file" id="fileInput" accept=".pdf,.png,.jpg,.jpeg">
+
+                <div class="file-info" id="fileInfo">
+                    <div class="file-name" id="fileName"></div>
+                    <div class="file-size" id="fileSize"></div>
+                    <img class="preview-image" id="previewImage" style="display: none;">
+                </div>
+
+                <div class="error-message" id="errorMessage"></div>
+
+                <button class="btn btn-primary" id="recognizeBtn" disabled>开始识别</button>
+            </div>
+
+            <div class="panel">
+                <div class="panel-title">识别结果</div>
+
+                <div class="page-selector" id="pageSelector">
+                    <select id="pageSelect">
+                        <option value="0">第 1 页</option>
+                    </select>
+                </div>
+
+                <div class="tabs">
+                    <button class="tab active" data-tab="rendered">渲染预览</button>
+                    <button class="tab" data-tab="raw">原始 Markdown</button>
+                </div>
+
+                <div class="result-wrapper">
+                    <button class="copy-btn" id="copyBtn">复制内容</button>
+
+                    <div class="loading" id="loading">
+                        <div class="spinner"></div>
+                        <div class="loading-text">正在识别中，请稍候...</div>
+                    </div>
+
+                    <div class="result-area" id="resultArea">
+                        <div class="result-placeholder" id="placeholder">
+                            <div class="result-placeholder-icon">🔍</div>
+                            <div>上传文件后点击"开始识别"</div>
+                        </div>
+                        <div class="markdown-content" id="renderedContent" style="display: none;"></div>
+                        <div class="raw-content" id="rawContent" style="display: none;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script>
+        // 使用本地代理服务器绕过 CORS 限制
+        const API_URL = "/api/ocr";
+
+        // DOM 元素
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileName = document.getElementById('fileName');
+        const fileSize = document.getElementById('fileSize');
+        const previewImage = document.getElementById('previewImage');
+        const recognizeBtn = document.getElementById('recognizeBtn');
+        const loading = document.getElementById('loading');
+        const resultArea = document.getElementById('resultArea');
+        const placeholder = document.getElementById('placeholder');
+        const renderedContent = document.getElementById('renderedContent');
+        const rawContent = document.getElementById('rawContent');
+        const errorMessage = document.getElementById('errorMessage');
+        const copyBtn = document.getElementById('copyBtn');
+        const pageSelector = document.getElementById('pageSelector');
+        const pageSelect = document.getElementById('pageSelect');
+        const tabs = document.querySelectorAll('.tab');
+
+        let selectedFile = null;
+        let currentTab = 'rendered';
+        let ocrResults = [];
+        let currentPage = 0;
+
+        // 上传区域点击
+        uploadArea.addEventListener('click', () => fileInput.click());
+
+        // 拖拽事件
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+
+        // 文件选择
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        // 处理文件
+        function handleFile(file) {
+            const validTypes = ['application/pdf', 'image/png', 'image/jpeg', 'image/jpg'];
+            const ext = file.name.toLowerCase().split('.').pop();
+            const validExts = ['pdf', 'png', 'jpg', 'jpeg'];
+
+            if (!validExts.includes(ext)) {
+                showError('不支持的文件格式，请上传 PDF 或图片文件');
+                return;
+            }
+
+            hideError();
+            selectedFile = file;
+
+            fileName.textContent = file.name;
+            fileSize.textContent = formatFileSize(file.size);
+            fileInfo.classList.add('show');
+
+            // 图片预览
+            if (file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    previewImage.src = e.target.result;
+                    previewImage.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            } else {
+                previewImage.style.display = 'none';
+            }
+
+            recognizeBtn.disabled = false;
+        }
+
+        // 格式化文件大小
+        function formatFileSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(2) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+        }
+
+        // 显示错误
+        function showError(msg) {
+            errorMessage.textContent = msg;
+            errorMessage.classList.add('show');
+        }
+
+        // 隐藏错误
+        function hideError() {
+            errorMessage.classList.remove('show');
+        }
+
+        // 开始识别
+        recognizeBtn.addEventListener('click', async () => {
+            if (!selectedFile) return;
+
+            hideError();
+            loading.classList.add('show');
+            placeholder.style.display = 'none';
+            renderedContent.style.display = 'none';
+            rawContent.style.display = 'none';
+            recognizeBtn.disabled = true;
+            pageSelector.classList.remove('show');
+
+            try {
+                const base64Data = await fileToBase64(selectedFile);
+                const ext = selectedFile.name.toLowerCase().split('.').pop();
+                const fileType = ext === 'pdf' ? 0 : 1;
+
+                const payload = {
+                    file: base64Data,
+                    fileType: fileType,
+                    useDocOrientationClassify: false,
+                    useDocUnwarping: false,
+                    useChartRecognition: false
+                };
+
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`请求失败: ${response.status}`);
+                }
+
+                const data = await response.json();
+
+                if (data.result && data.result.layoutParsingResults) {
+                    ocrResults = data.result.layoutParsingResults;
+                    currentPage = 0;
+
+                    // 更新页面选择器
+                    if (ocrResults.length > 1) {
+                        pageSelect.innerHTML = ocrResults.map((_, i) =>
+                            `<option value="${i}">第 ${i + 1} 页</option>`
+                        ).join('');
+                        pageSelector.classList.add('show');
+                    }
+
+                    displayResult(currentPage);
+                } else {
+                    throw new Error('未能获取识别结果');
+                }
+
+            } catch (error) {
+                showError('识别失败: ' + error.message);
+                placeholder.style.display = 'block';
+            } finally {
+                loading.classList.remove('show');
+                recognizeBtn.disabled = false;
+            }
+        });
+
+        // 文件转 Base64
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const base64 = reader.result.split(',')[1];
+                    resolve(base64);
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // 显示结果
+        function displayResult(pageIndex) {
+            if (!ocrResults[pageIndex]) return;
+
+            const markdown = ocrResults[pageIndex].markdown?.text || '无识别内容';
+
+            // 渲染 Markdown
+            renderedContent.innerHTML = marked.parse(markdown);
+            rawContent.textContent = markdown;
+
+            placeholder.style.display = 'none';
+
+            if (currentTab === 'rendered') {
+                renderedContent.style.display = 'block';
+                rawContent.style.display = 'none';
+            } else {
+                renderedContent.style.display = 'none';
+                rawContent.style.display = 'block';
+            }
+        }
+
+        // 页面选择
+        pageSelect.addEventListener('change', (e) => {
+            currentPage = parseInt(e.target.value);
+            displayResult(currentPage);
+        });
+
+        // Tab 切换
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                tabs.forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                currentTab = tab.dataset.tab;
+
+                if (ocrResults.length > 0) {
+                    if (currentTab === 'rendered') {
+                        renderedContent.style.display = 'block';
+                        rawContent.style.display = 'none';
+                    } else {
+                        renderedContent.style.display = 'none';
+                        rawContent.style.display = 'block';
+                    }
+                }
+            });
+        });
+
+        // 复制内容
+        copyBtn.addEventListener('click', async () => {
+            if (ocrResults.length === 0) return;
+
+            const markdown = ocrResults[currentPage]?.markdown?.text || '';
+
+            try {
+                await navigator.clipboard.writeText(markdown);
+                const originalText = copyBtn.textContent;
+                copyBtn.textContent = '已复制!';
+                setTimeout(() => {
+                    copyBtn.textContent = originalText;
+                }, 2000);
+            } catch (err) {
+                showError('复制失败');
+            }
+        });
+    </script>
+</body>
+</html>
