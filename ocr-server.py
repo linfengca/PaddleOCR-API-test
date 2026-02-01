@@ -12,7 +12,7 @@ import urllib.error
 import ssl
 
 API_URL = "https://xel7n9q033k6a1la.aistudio-app.com/layout-parsing"
-TOKEN = "8c42299045cf4af14eb18a2d4aac5c866876ab24"
+TOKEN = "***"
 
 class OCRHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
